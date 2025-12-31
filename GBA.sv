@@ -1306,10 +1306,33 @@ reg  bk_loading  = 0;
 
 reg bk_record_rtc = 0;
 
+// Timer registers for 500ms delay after write before setting pending
+reg [15:0] bk_write_delay;
+reg [11:0] bk_prescaler;
+reg bk_write_active = 0;
+
 wire extra_data_addr = sd_lba[8:0] > save_sz;
 
 always @(posedge clk_sys) begin
-	if (bk_write)      bk_pending <= 1;
+	if (bk_write) begin
+		bk_write_active <= 1;
+		bk_write_delay <= 16'd3_300;  // ~100ms with prescaler
+		bk_prescaler <= 0;
+		bk_pending <= 0;  // Clear any pending, restart timer
+	end
+	else if (bk_write_active) begin
+		if (bk_write_delay > 0) begin
+			if (bk_prescaler == 12'd3071) begin
+				bk_prescaler <= 0;
+				bk_write_delay <= bk_write_delay - 1'd1;
+			end else begin
+				bk_prescaler <= bk_prescaler + 1'd1;
+			end
+		end else begin
+			bk_pending <= 1;
+			bk_write_active <= 0;
+		end
+	end
 	else if (bk_state) bk_pending <= 0;
 end
 reg use_img;
@@ -1339,7 +1362,7 @@ always @(posedge clk_sys) begin : size_block
 end
 
 reg  bk_state  = 0;
-wire bk_save_a = OSD_STATUS & bk_autosave;
+wire bk_save_a = bk_pending & bk_autosave;
 
 always @(posedge clk_sys) begin
 	reg old_load = 0, old_save = 0, old_save_a = 0, old_ack;
@@ -1358,7 +1381,7 @@ always @(posedge clk_sys) begin
 		sd_lba <= 0;
 		time_dout <= {5'd0, RTC_time, 42'd0};
 		bk_loading <= 0;
-		if(bk_ena & ((~old_load & bk_load) | (~old_save & bk_save) | (~old_save_a & bk_save_a & bk_pending) | (cart_download & img_mounted))) begin
+		if(bk_ena & ((~old_load & bk_load) | (~old_save & bk_save) | (~old_save_a & bk_save_a) | (cart_download & img_mounted))) begin
 			bk_state <= 1;
 			bk_loading <= bk_load | img_mounted;
 		end
