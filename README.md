@@ -1,5 +1,9 @@
 # [Gameboy Advance](https://en.wikipedia.org/wiki/Game_Boy_Advance) for [MiSTer Platform](https://github.com/MiSTer-devel/Main_MiSTer/wiki)
 
+## !!!WARNING!!!
+This version of the core has the OSD check disabled for saving. If AUTOSAVE is turned ON, anytime the SRAM is written to, it will also be written to the SD card with **no confirmation from the user**.
+
+This is highly experimental, I am not responsible for any MiSTer installation rendered inoperable, any lost files or any broken SD cards.
 
 ## HW Requirements/Features
 The games can run from a naked DE10-Nano with the built-in DDR-RAM.
@@ -42,6 +46,7 @@ Some small video glitches remain, see issue list.
 - RTC: automatically used, works with RTC board or internet connection
 - Rumble: for Drill Dozer, Wario Ware Twisted and some romhacks
 - 2x Resolution: game is rendered at 480x320 instead of 240x160 pixels
+- Autosave works without opening the OSD.
 
 ## Savestates
 Core provides 4 slots to save and restore the state. 
